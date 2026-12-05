@@ -1,0 +1,26 @@
+---
+- name: Deploy AWS CloudNexus Application
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Pull CloudNexus image from Docker Hub
+      community.docker.docker_image:
+        name: jeevanjacob11/cloudnexus-app
+        tag: v1
+        source: pull
+
+    - name: Ensure CloudNexus container is running
+      community.docker.docker_container:
+        name: cloudnexus-container
+        image: jeevanjacob11/cloudnexus-app:v1
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "127.0.0.1:5000:5000"
+
+    - name: Verify CloudNexus application health
+      uri:
+        url: http://127.0.0.1:5000/health
+        method: GET
+        status_code: 200

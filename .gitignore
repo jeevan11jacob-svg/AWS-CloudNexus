@@ -17,3 +17,7 @@ __pycache__/
 .terraform/
 *.tfstate
 *.tfstate.*
+# Ansible inventory and temporary files
+inventory
+ansible/inventory
+*.retry

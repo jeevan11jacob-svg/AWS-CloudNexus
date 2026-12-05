@@ -1,0 +1,21 @@
+---
+- name: Configure AWS CloudNexus Server
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Update Ubuntu package cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install Nginx
+      apt:
+        name: nginx
+        state: present
+
+    - name: Enable and start Nginx
+      service:
+        name: nginx
+        state: started
+        enabled: yes
