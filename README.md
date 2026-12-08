@@ -1,4 +1,4 @@
-
+![AWS CloudNexus](assets/cloudnexus-cover.png)
 # AWS CloudNexus
 ### End-to-End AWS Cloud Deployment and CI/CD Automation
 
