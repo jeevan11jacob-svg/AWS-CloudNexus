@@ -59,7 +59,7 @@ pipeline {
                     echo "Testing application version..."
 
                     curl -fsS http://localhost:5002/api/info \
-                        | grep -Eq '"version"[[:space:]]*:[[:space:]]*"2\.0"'
+                        | grep -Eq '"version"[[:space:]]*:[[:space:]]*"2[.]0"'
 
                     echo "CloudNexus v3 API tests passed!"
                 '''
