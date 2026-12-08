@@ -4,7 +4,7 @@ pipeline {
 
     environment {
         DOCKER_IMAGE = 'jeevanjacob11/cloudnexus-app'
-        IMAGE_TAG = 'v2'
+        IMAGE_TAG = 'v3'
     }
 
     stages {
@@ -32,7 +32,7 @@ pipeline {
 
         stage('Test Docker Image') {
             steps {
-                echo 'Testing Docker image...'
+                echo 'Testing AWS CloudNexus Docker image...'
 
                 sh '''
                     set -e
@@ -43,6 +43,8 @@ pipeline {
 
                     trap cleanup EXIT
 
+                    echo "Starting temporary test container..."
+
                     docker run -d \
                         --name cloudnexus-ci-test \
                         -p 5002:5000 \
@@ -50,8 +52,16 @@ pipeline {
 
                     sleep 5
 
-                    curl -f http://localhost:5002/health
-                    curl -f http://localhost:5002/api/info
+                    echo "Testing application health..."
+
+                    curl -fsS http://localhost:5002/health
+
+                    echo "Testing application version..."
+
+                    curl -fsS http://localhost:5002/api/info \
+                        | grep -Eq '"version"[[:space:]]*:[[:space:]]*"2\.0"'
+
+                    echo "CloudNexus v3 API tests passed!"
                 '''
             }
         }
@@ -75,6 +85,16 @@ pipeline {
                     '''
                 }
             }
+        }
+    }
+
+    post {
+        success {
+            echo 'AWS CloudNexus v3 CI pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'AWS CloudNexus v3 CI pipeline failed. Check the stage logs.'
         }
     }
 }
