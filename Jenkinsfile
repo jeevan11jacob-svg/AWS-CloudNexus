@@ -1,4 +1,4 @@
-
+﻿
 pipeline {
     agent any
 
@@ -120,16 +120,45 @@ pipeline {
                 '''
             }
         }
+
+        stage('Manual Production Approval') {
+            steps {
+                timeout(time: 30, unit: 'MINUTES') {
+                    input(
+                        message: "Approve promotion of ${DOCKER_IMAGE}:${IMAGE_TAG} to production?",
+                        ok: 'Approve Production Promotion'
+                    )
+                }
+            }
+        }
+
+        stage('Promote Candidate to Production') {
+            steps {
+                echo "Promoting ${DOCKER_IMAGE}:${IMAGE_TAG} to production..."
+
+                sh '''
+                    set -e
+
+                    ansible-playbook \
+                    -i /var/lib/jenkins/ansible/inventory \
+                    ansible/promote-candidate.yml
+                '''
+            }
+        }
     }
 
     post {
         success {
-            echo "AWS CloudNexus CI/CD candidate pipeline completed successfully!"
+            echo "AWS CloudNexus CI/CD pipeline completed successfully!"
             echo "Deployed image: ${DOCKER_IMAGE}:${IMAGE_TAG}"
         }
 
         failure {
             echo 'AWS CloudNexus pipeline failed. Check the stage logs.'
+        }
+
+        aborted {
+            echo 'AWS CloudNexus pipeline was aborted. Production promotion may not have occurred.'
         }
     }
 }
