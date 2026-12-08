@@ -1,0 +1,63 @@
+﻿---
+- name: Deploy AWS CloudNexus Candidate
+  hosts: webservers
+  become: true
+
+  vars:
+    docker_image: jeevanjacob11/cloudnexus-app
+    candidate_port: 5004
+    candidate_container: cloudnexus-candidate
+    expected_version: "2.0"
+
+  tasks:
+    - name: Validate required image tag
+      ansible.builtin.assert:
+        that:
+          - image_tag is defined
+          - image_tag | length > 0
+        fail_msg: "A Docker image_tag must be supplied."
+
+    - name: Pull candidate image from Docker Hub
+      community.docker.docker_image:
+        name: "{{ docker_image }}"
+        tag: "{{ image_tag }}"
+        source: pull
+
+    - name: Start candidate container on isolated port
+      community.docker.docker_container:
+        name: "{{ candidate_container }}"
+        image: "{{ docker_image }}:{{ image_tag }}"
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "127.0.0.1:{{ candidate_port }}:5000"
+
+    - name: Wait for candidate health endpoint
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ candidate_port }}/health"
+        method: GET
+        status_code: 200
+        return_content: true
+      register: candidate_health
+      retries: 10
+      delay: 3
+      until: candidate_health.status == 200
+
+    - name: Display candidate health response
+      ansible.builtin.debug:
+        var: candidate_health.json
+
+    - name: Retrieve candidate application information
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ candidate_port }}/api/info"
+        method: GET
+        status_code: 200
+        return_content: true
+      register: candidate_info
+
+    - name: Verify candidate application version
+      ansible.builtin.assert:
+        that:
+          - candidate_info.json.version == expected_version
+        fail_msg: "Candidate application version verification failed."
+        success_msg: "Candidate application version verified successfully."
