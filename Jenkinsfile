@@ -1,10 +1,10 @@
-
+﻿
 pipeline {
     agent any
 
     environment {
         DOCKER_IMAGE = 'jeevanjacob11/cloudnexus-app'
-        IMAGE_TAG = 'v3'
+        EXPECTED_VERSION = '2.0'
     }
 
     stages {
@@ -18,11 +18,28 @@ pipeline {
             }
         }
 
+        stage('Generate Image Tag') {
+            steps {
+                script {
+                    def commitHash = sh(
+                        script: 'git rev-parse --short=7 HEAD',
+                        returnStdout: true
+                    ).trim()
+
+                    env.IMAGE_TAG = "build-${env.BUILD_NUMBER}-${commitHash}"
+                }
+
+                echo "Docker image tag: ${IMAGE_TAG}"
+            }
+        }
+
         stage('Build Docker Image') {
             steps {
                 echo 'Building AWS CloudNexus Docker image...'
 
                 sh '''
+                    set -e
+
                     docker build \
                     -t ${DOCKER_IMAGE}:${IMAGE_TAG} \
                     ./application
@@ -61,7 +78,7 @@ pipeline {
                     curl -fsS http://localhost:5002/api/info \
                         | grep -Eq '"version"[[:space:]]*:[[:space:]]*"2[.]0"'
 
-                    echo "CloudNexus v3 API tests passed!"
+                    echo "CloudNexus application tests passed!"
                 '''
             }
         }
@@ -76,6 +93,8 @@ pipeline {
                     )
                 ]) {
                     sh '''
+                        set -e
+
                         echo "$DOCKER_TOKEN" | docker login \
                         -u "$DOCKER_USER" --password-stdin
 
@@ -86,15 +105,31 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy Candidate with Ansible') {
+            steps {
+                echo "Deploying candidate image ${IMAGE_TAG} on port 5004..."
+
+                sh '''
+                    set -e
+
+                    ansible-playbook \
+                    -i /var/lib/jenkins/ansible/inventory \
+                    ansible/deploy-candidate.yml \
+                    --extra-vars "image_tag=${IMAGE_TAG} expected_version=${EXPECTED_VERSION}"
+                '''
+            }
+        }
     }
 
     post {
         success {
-            echo 'AWS CloudNexus v3 CI pipeline completed successfully!'
+            echo "AWS CloudNexus CI/CD candidate pipeline completed successfully!"
+            echo "Deployed image: ${DOCKER_IMAGE}:${IMAGE_TAG}"
         }
 
         failure {
-            echo 'AWS CloudNexus v3 CI pipeline failed. Check the stage logs.'
+            echo 'AWS CloudNexus pipeline failed. Check the stage logs.'
         }
     }
 }
