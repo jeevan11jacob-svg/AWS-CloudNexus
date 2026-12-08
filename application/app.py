@@ -21,7 +21,7 @@ def health():
 def info():
     return jsonify({
         "project": "AWS CloudNexus",
-        "version": "1.0",
+        "version": "2.0",
         "technology": "Python Flask"
     })
 
