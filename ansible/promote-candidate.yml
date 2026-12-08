@@ -1,0 +1,126 @@
+---
+- name: Promote AWS CloudNexus Candidate to Production
+  hosts: webservers
+  become: true
+
+  vars:
+    current_production_port: 5003
+    candidate_port: 5004
+    expected_version: "2.0"
+    nginx_config: /etc/nginx/sites-available/default
+    nginx_backup: /etc/nginx/sites-available/default.cloudnexus-pre-promotion-backup
+
+  tasks:
+
+    - name: Verify current production is using port 5003
+      ansible.builtin.command:
+        cmd: "grep -Eq 'proxy_pass http://127[.]0[.]0[.]1:{{ current_production_port }};' {{ nginx_config }}"
+      changed_when: false
+
+    - name: Verify candidate health before promotion
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ candidate_port }}/health"
+        method: GET
+        status_code: 200
+        return_content: true
+      register: candidate_health
+      retries: 5
+      delay: 3
+      until: candidate_health.status | default(0) == 200
+
+    - name: Retrieve candidate application information
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ candidate_port }}/api/info"
+        method: GET
+        status_code: 200
+        return_content: true
+      register: candidate_info
+
+    - name: Verify candidate application version
+      ansible.builtin.assert:
+        that:
+          - candidate_info.json.version == expected_version
+        fail_msg: "Candidate version verification failed. Promotion cancelled."
+        success_msg: "Candidate version verified. Ready for promotion."
+
+    - name: Back up current production Nginx configuration
+      ansible.builtin.copy:
+        src: "{{ nginx_config }}"
+        dest: "{{ nginx_backup }}"
+        remote_src: true
+        force: true
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Promote candidate with automatic rollback protection
+      block:
+
+        - name: Update Nginx upstream to candidate port
+          ansible.builtin.lineinfile:
+            path: "{{ nginx_config }}"
+            regexp: '^\s*proxy_pass\s+http://127\.0\.0\.1:{{ current_production_port }};'
+            line: "        proxy_pass http://127.0.0.1:{{ candidate_port }};"
+
+        - name: Validate Nginx configuration
+          ansible.builtin.command: nginx -t
+          changed_when: false
+
+        - name: Reload Nginx
+          ansible.builtin.service:
+            name: nginx
+            state: reloaded
+
+        - name: Verify production health after promotion
+          ansible.builtin.uri:
+            url: http://127.0.0.1/health
+            method: GET
+            status_code: 200
+            return_content: true
+          register: production_health
+          retries: 5
+          delay: 3
+          until: production_health.status | default(0) == 200
+
+        - name: Retrieve production application information
+          ansible.builtin.uri:
+            url: http://127.0.0.1/api/info
+            method: GET
+            status_code: 200
+            return_content: true
+          register: production_info
+
+        - name: Verify promoted production version
+          ansible.builtin.assert:
+            that:
+              - production_info.json.version == expected_version
+            fail_msg: "Production version verification failed."
+            success_msg: "Candidate successfully promoted to production!"
+
+        - name: Display production information
+          ansible.builtin.debug:
+            var: production_info.json
+
+      rescue:
+
+        - name: Restore previous production Nginx configuration
+          ansible.builtin.copy:
+            src: "{{ nginx_backup }}"
+            dest: "{{ nginx_config }}"
+            remote_src: true
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Validate restored Nginx configuration
+          ansible.builtin.command: nginx -t
+          changed_when: false
+
+        - name: Reload Nginx after rollback
+          ansible.builtin.service:
+            name: nginx
+            state: reloaded
+
+        - name: Report promotion failure
+          ansible.builtin.fail:
+            msg: "Candidate promotion failed. Previous Nginx configuration restored."
