@@ -21,3 +21,9 @@ __pycache__/
 inventory
 ansible/inventory
 *.retry
+# Ansible private keys and sensitive files
+*.pem
+*.key
+ansible/inventory.ini
+ansible/vault-password*
+ansible/*.vault

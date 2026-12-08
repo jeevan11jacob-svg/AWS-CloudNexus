@@ -1,0 +1,50 @@
+---
+- name: Deploy AWS CloudNexus v3 Candidate
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Pull CloudNexus v3 image from Docker Hub
+      community.docker.docker_image:
+        name: jeevanjacob11/cloudnexus-app
+        tag: v3
+        source: pull
+
+    - name: Start v3 candidate container
+      community.docker.docker_container:
+        name: cloudnexus-v3-candidate
+        image: jeevanjacob11/cloudnexus-app:v3
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "127.0.0.1:5003:5000"
+
+    - name: Wait for candidate application health
+      ansible.builtin.uri:
+        url: http://127.0.0.1:5003/health
+        method: GET
+        status_code: 200
+        return_content: true
+      register: candidate_health
+      retries: 10
+      delay: 3
+      until: candidate_health.status == 200
+
+    - name: Display candidate health response
+      ansible.builtin.debug:
+        var: candidate_health.json
+
+    - name: Verify v3 API version
+      ansible.builtin.uri:
+        url: http://127.0.0.1:5003/api/info
+        method: GET
+        status_code: 200
+        return_content: true
+      register: candidate_info
+
+    - name: Assert candidate API version is 2.0
+      ansible.builtin.assert:
+        that:
+          - candidate_info.json.version == "2.0"
+        fail_msg: "CloudNexus v3 API version verification failed!"
+        success_msg: "CloudNexus v3 API version 2.0 verified successfully!"

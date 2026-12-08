@@ -1,0 +1,90 @@
+
+---
+- name: Rollback AWS CloudNexus Production to v2
+  hosts: webservers
+  become: true
+
+  tasks:
+
+    - name: Verify current production points to v3
+      ansible.builtin.command:
+        cmd: grep -Eq 'proxy_pass http://127[.]0[.]0[.]1:5003;' /etc/nginx/sites-available/default
+      changed_when: false
+
+    - name: Back up current v3 production configuration
+      ansible.builtin.copy:
+        src: /etc/nginx/sites-available/default
+        dest: /etc/nginx/sites-available/default.cloudnexus-v3-backup
+        remote_src: true
+        force: true
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Roll back production to v2 with protection
+      block:
+
+        - name: Update Nginx reverse proxy to v2
+          ansible.builtin.lineinfile:
+            path: /etc/nginx/sites-available/default
+            regexp: '^\s*proxy_pass\s+http://127\.0\.0\.1:5003;'
+            line: '        proxy_pass http://127.0.0.1:5001;'
+
+        - name: Validate Nginx configuration
+          ansible.builtin.command: nginx -t
+          changed_when: false
+
+        - name: Reload Nginx
+          ansible.builtin.service:
+            name: nginx
+            state: reloaded
+
+        - name: Verify v2 production health
+          ansible.builtin.uri:
+            url: http://127.0.0.1/health
+            method: GET
+            status_code: 200
+            return_content: true
+          register: production_health
+          retries: 5
+          delay: 3
+          until: production_health.status | default(0) == 200
+
+        - name: Verify v2 production API version
+          ansible.builtin.uri:
+            url: http://127.0.0.1/api/info
+            method: GET
+            status_code: 200
+            return_content: true
+          register: production_info
+
+        - name: Assert production is running v2
+          ansible.builtin.assert:
+            that:
+              - production_info.json.version == "1.0"
+            fail_msg: "v2 rollback verification failed!"
+            success_msg: "CloudNexus v2 rollback completed successfully!"
+
+      rescue:
+
+        - name: Restore v3 production configuration
+          ansible.builtin.copy:
+            src: /etc/nginx/sites-available/default.cloudnexus-v3-backup
+            dest: /etc/nginx/sites-available/default
+            remote_src: true
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Validate restored v3 configuration
+          ansible.builtin.command: nginx -t
+          changed_when: false
+
+        - name: Reload Nginx after rollback failure
+          ansible.builtin.service:
+            name: nginx
+            state: reloaded
+
+        - name: Report rollback failure
+          ansible.builtin.fail:
+            msg: "v2 rollback failed. Previous v3 Nginx configuration restored."
