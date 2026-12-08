@@ -1,5 +1,7 @@
 ![AWS CloudNexus](assets/cloudnexus-cover.png)
+
 # AWS CloudNexus
+
 ### End-to-End AWS Cloud Deployment and CI/CD Automation
 
 An end-to-end DevOps project demonstrating AWS infrastructure, containerization, configuration management, automated CI/CD, and controlled production deployments.
@@ -33,7 +35,7 @@ The project integrates Terraform, AWS, Docker, Ansible, Jenkins, GitHub, and Ngi
              Developer
                  |
                  v
-             GitHub
+              GitHub
                  |
                  v
               Jenkins
@@ -46,15 +48,15 @@ The project integrates Terraform, AWS, Docker, Ansible, Jenkins, GitHub, and Ngi
        +---------+---------+
                  |
                  v
-           Docker Hub
+             Docker Hub
                  |
                  v
        Ansible Deployment
                  |
                  v
-          AWS EC2 Instance
+        AWS EC2 Instance
                  |
-          Candidate Container
+         Candidate Container
                  |
                  v
         Manual Approval Gate
@@ -72,21 +74,21 @@ The project integrates Terraform, AWS, Docker, Ansible, Jenkins, GitHub, and Ngi
 
 ## Implementation Progress
 
-### Day 1 – AWS Infrastructure
+### Day 1 - AWS Infrastructure
 
 - Provisioned AWS EC2 infrastructure.
 - Configured networking and security groups.
 - Established remote Linux server access.
 - Prepared the AWS environment for application deployment.
 
-### Day 2 – Configuration Management
+### Day 2 - Configuration Management
 
 - Installed and configured Docker.
 - Automated server configuration using Ansible.
 - Created Ansible playbooks for Nginx setup and application deployment.
 - Configured application container deployment.
 
-### Day 3 – Jenkins CI/CD Pipeline
+### Day 3 - Jenkins CI/CD Pipeline
 
 Implemented an automated Jenkins pipeline with the following stages:
 
@@ -99,20 +101,22 @@ Implemented an automated Jenkins pipeline with the following stages:
 7. **Production Approval:** Waits for manual approval through Jenkins.
 8. **Promote to Production:** Uses Ansible to update the Nginx upstream to the approved candidate.
 
-### Production Deployment – Build #11
+## Production Deployment - Build #11
 
 The Jenkins pipeline completed successfully in Build #11.
 
-- Jenkins Job: `CloudNexus-CI-CD`
-- Build Number: `11`
-- Git Commit: `6b8e365`
-- Docker Image: `jeevanjacob11/cloudnexus-app:build-11-6b8e365`
-- Pipeline Result: **SUCCESS**
-- Production Approval: Approved
-- Ansible Promotion: Successful
-- Production Nginx Upstream: `127.0.0.1:5004`
+| Detail | Value |
+|---|---|
+| Jenkins Job | `CloudNexus-CI-CD` |
+| Build Number | `11` |
+| Git Commit | `6b8e365` |
+| Docker Image | `jeevanjacob11/cloudnexus-app:build-11-6b8e365` |
+| Pipeline Result | **SUCCESS** |
+| Production Approval | Approved |
+| Ansible Promotion | Successful |
+| Production Nginx Upstream | `127.0.0.1:5004` |
 
-Production verification:
+### Production Verification
 
 **Health endpoint**
 
@@ -133,16 +137,30 @@ Production verification:
 }
 ```
 
+## Project Screenshots
+
+### 1. Jenkins CI/CD - Build #11 Success
+
+![Jenkins Build #11 Success](assets/screenshots/jenkins-build-11-success.png)
+
+### 2. Ansible - Production Promotion
+
+![Ansible Production Promotion](assets/screenshots/ansible-production-promotion.png)
+
+### 3. Production Deployment Verification
+
+![Production Verification](assets/screenshots/production-verification.png)
+
 ## Ansible Automation
 
 The project uses Ansible to automate server configuration and application deployment.
 
 Important playbooks include:
 
-- `ansible/setup-server.yml` – Installs and configures Nginx.
-- `ansible/deploy.yml` – Deploys the application container.
-- `ansible/deploy-candidate.yml` – Deploys the candidate application version.
-- `ansible/promote-candidate.yml` – Promotes the candidate to production.
+- `ansible/setup-server.yml` - Installs and configures Nginx.
+- `ansible/deploy.yml` - Deploys the application container.
+- `ansible/deploy-candidate.yml` - Deploys the candidate application version.
+- `ansible/promote-candidate.yml` - Promotes the candidate to production.
 
 The promotion playbook includes a backup and rescue mechanism to restore the previous Nginx configuration if a promotion task fails within its protected block.
 
@@ -160,19 +178,28 @@ The promotion playbook includes a backup and rescue mechanism to restore the pre
 
 ```text
 AWS-CloudNexus/
-│
-├── ansible/
-│   ├── setup-server.yml
-│   ├── deploy.yml
-│   ├── deploy-candidate.yml
-│   ├── promote-candidate.yml
-│   └── inventory.example
-│
-├── app/
-├── Dockerfile
-├── Jenkinsfile
-├── README.md
-└── .gitignore
+|
+|-- ansible/
+|   |-- setup-server.yml
+|   |-- deploy.yml
+|   |-- deploy-candidate.yml
+|   |-- promote-candidate.yml
+|   |-- inventory.example
+|
+|-- app/
+|
+|-- assets/
+|   |-- cloudnexus-cover.png
+|   |
+|   |-- screenshots/
+|       |-- jenkins-build-11-success.png
+|       |-- ansible-production-promotion.png
+|       |-- production-verification.png
+|
+|-- Dockerfile
+|-- Jenkinsfile
+|-- README.md
+|-- .gitignore
 ```
 
 *The repository structure may include additional application and configuration files.*
@@ -209,11 +236,11 @@ ansible-playbook -i inventory ansible/deploy.yml
 
 | Phase | Status |
 |---|---|
-| Day 1 – AWS Infrastructure | Completed |
-| Day 2 – Ansible and Docker | Completed |
-| Day 3 – Jenkins CI/CD | Completed |
-| Day 4 – AWS Integrations | Planned |
-| Day 5 – Monitoring and Security | Planned |
+| Day 1 - AWS Infrastructure | Completed |
+| Day 2 - Ansible and Docker | Completed |
+| Day 3 - Jenkins CI/CD | Completed |
+| Day 4 - AWS Integrations | Planned |
+| Day 5 - Monitoring and Security | Planned |
 
 ---
 
@@ -221,7 +248,7 @@ ansible-playbook -i inventory ansible/deploy.yml
 
 **Jeevan Jacob**
 
-B.Tech – Artificial Intelligence and Data Science
+B.Tech - Artificial Intelligence and Data Science
 
 GitHub: [jeevan11jacob-svg](https://github.com/jeevan11jacob-svg)
 
