@@ -5,8 +5,8 @@
 
   vars:
     docker_image: jeevanjacob11/cloudnexus-app
-    candidate_port: 5002
-    candidate_container: cloudnexus-candidate
+    candidate_port: 5004
+    candidate_container: "cloudnexus-candidate-{{ image_tag }}"
     expected_version: "2.0"
 
   tasks:
