@@ -1,4 +1,4 @@
-
+﻿
 pipeline {
     agent any
 
@@ -15,6 +15,23 @@ pipeline {
 
                 git branch: 'main',
                     url: 'https://github.com/jeevan11jacob-svg/AWS-CloudNexus.git'
+            }
+        }
+
+        stage('AWS Integration Verification') {
+            steps {
+                echo 'Verifying AWS connectivity through EC2 IAM Role...'
+
+                sh '''
+                    set -e
+
+                    ansible cloudnexus-server \
+                    -i /var/lib/jenkins/ansible/inventory \
+                    -m command \
+                    -a "/usr/local/bin/aws sts get-caller-identity"
+
+                    echo "AWS integration verification successful!"
+                '''
             }
         }
 
