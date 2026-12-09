@@ -1,11 +1,11 @@
-﻿---
+---
 - name: Deploy AWS CloudNexus Candidate
   hosts: webservers
   become: true
 
   vars:
     docker_image: jeevanjacob11/cloudnexus-app
-    candidate_port: 5004
+    candidate_port: 5002
     candidate_container: cloudnexus-candidate
     expected_version: "2.0"
 
