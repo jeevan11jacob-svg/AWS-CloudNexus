@@ -116,7 +116,37 @@ The Jenkins pipeline completed successfully in Build #11.
 | Ansible Promotion | Successful |
 | Production Nginx Upstream | `127.0.0.1:5004` |
 
-### Production Verification
+### Latest Production Deployment - Build #15
+
+The latest Jenkins pipeline completed successfully in Build #15, including isolated candidate deployment, manual approval, and automated production promotion.
+
+| Detail | Value |
+|---|---|
+| Jenkins Job | `CloudNexus-CI-CD` |
+| Build Number | `15` |
+| Git Commit | `d829e6b` |
+| Docker Image | `jeevanjacob11/cloudnexus-app:build-15-d829e6b` |
+| Pipeline Result | **SUCCESS** |
+| Candidate Port | `5004` |
+| Previous Production Port | `5002` |
+| Production Nginx Upstream | `127.0.0.1:5004` |
+| Application Version | `2.0` |
+
+### Deployment Improvements
+
+- Deploys candidates using unique, build-specific container names.
+- Keeps the existing production container running during candidate deployment.
+- Verifies candidate health and application version before promotion.
+- Requires manual Jenkins approval before production deployment.
+- Backs up the Nginx configuration before switching traffic.
+- Validates and reloads Nginx during promotion.
+- Verifies production health and version after promotion.
+
+### Jenkins Build #15 Success
+
+![Jenkins Build #15 Success](assets/screenshots/jenkins-build-15-success.png)
+
+## Production Verification
 
 **Health endpoint**
 
@@ -139,15 +169,19 @@ The Jenkins pipeline completed successfully in Build #11.
 
 ## Project Screenshots
 
-### 1. Jenkins CI/CD - Build #11 Success
+### 1. Jenkins CI/CD - Build #15 Success
+
+![Jenkins Build #15 Success](assets/screenshots/jenkins-build-15-success.png)
+
+### 2. Jenkins CI/CD - Build #11 Success
 
 ![Jenkins Build #11 Success](assets/screenshots/jenkins-build-11-success.png)
 
-### 2. Ansible - Production Promotion
+### 3. Ansible - Production Promotion
 
 ![Ansible Production Promotion](assets/screenshots/ansible-production-promotion.png)
 
-### 3. Production Deployment Verification
+### 4. Production Deployment Verification
 
 ![Production Verification](assets/screenshots/production-verification.png)
 
@@ -193,6 +227,7 @@ AWS-CloudNexus/
 |   |
 |   |-- screenshots/
 |       |-- jenkins-build-11-success.png
+|       |-- jenkins-build-15-success.png
 |       |-- ansible-production-promotion.png
 |       |-- production-verification.png
 |
@@ -239,7 +274,7 @@ ansible-playbook -i inventory ansible/deploy.yml
 | Day 1 - AWS Infrastructure | Completed |
 | Day 2 - Ansible and Docker | Completed |
 | Day 3 - Jenkins CI/CD | Completed |
-| Day 4 - AWS Integrations | Planned |
+| Day 4 - AWS Integrations | Completed |
 | Day 5 - Monitoring and Security | Planned |
 
 ---
