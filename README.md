@@ -1,83 +1,119 @@
-![AWS CloudNexus](assets/cloudnexus-cover.png)
+﻿![AWS CloudNexus](assets/cloudnexus-cover.png)
 
 # AWS CloudNexus
 
-### End-to-End AWS Cloud Deployment and CI/CD Automation
+### End-to-End AWS Cloud Deployment, CI/CD Automation and Infrastructure Monitoring
 
-An end-to-end DevOps project demonstrating AWS infrastructure, containerization, configuration management, automated CI/CD, and controlled production deployments.
+An end-to-end DevOps project demonstrating AWS infrastructure provisioning, containerization, configuration management, automated CI/CD, controlled production deployments, and infrastructure monitoring.
 
 ---
 
 ## Project Overview
 
-AWS CloudNexus demonstrates how an application can be built, tested, containerized, and deployed to AWS EC2 using modern DevOps tools.
+AWS CloudNexus demonstrates how an application can be built, tested, containerized, deployed, and monitored on AWS EC2 using modern DevOps tools.
 
-The project integrates Terraform, AWS, Docker, Ansible, Jenkins, GitHub, and Nginx to create an automated deployment workflow with a manual production approval gate.
+The project integrates Terraform, AWS, Docker, Ansible, Jenkins, GitHub, Nginx, Prometheus, Grafana, and Node Exporter to create an automated deployment and monitoring workflow.
 
 ## Technology Stack
 
 | Category | Technologies |
 |---|---|
-| Cloud | AWS EC2, VPC, Security Groups |
+| Cloud | AWS EC2, VPC, Security Groups, S3, CloudWatch |
 | Infrastructure as Code | Terraform |
 | Configuration Management | Ansible |
 | CI/CD | Jenkins |
-| Containerization | Docker |
+| Containerization | Docker, Docker Compose |
 | Web Server / Reverse Proxy | Nginx |
-| Application | Python Flask |
+| Application | Python Flask, Gunicorn |
+| Monitoring | Prometheus, Grafana, Node Exporter |
+| Automation | Jenkins scheduled tunnel-recovery job |
 | Version Control | Git, GitHub |
 | Container Registry | Docker Hub |
-| Operating Systems | Linux, Ubuntu, Rocky Linux |
+| Operating Systems | Linux, Ubuntu, Astra Linux |
 
 ## Architecture
 
+### Application Deployment Architecture
+
 ```text
-             Developer
-                 |
-                 v
-              GitHub
-                 |
-                 v
-              Jenkins
-                 |
-       +---------+---------+
-       |                   |
-       v                   v
-   Build Image         Test Image
-       |                   |
-       +---------+---------+
-                 |
-                 v
-             Docker Hub
-                 |
-                 v
-       Ansible Deployment
-                 |
-                 v
-        AWS EC2 Instance
-                 |
-         Candidate Container
-                 |
-                 v
-        Manual Approval Gate
-                 |
-                 v
-       Ansible Production
-             Promotion
-                 |
-                 v
-              Nginx
-                 |
-                 v
-        AWS CloudNexus App
+                 Developer
+                     |
+                     v
+                  GitHub
+                     |
+                     v
+                  Jenkins
+                     |
+             +-------+-------+
+             |               |
+             v               v
+         Build Image      Test Image
+             |               |
+             +-------+-------+
+                     |
+                     v
+                 Docker Hub
+                     |
+                     v
+              Ansible Deployment
+                     |
+                     v
+               AWS EC2 Instance
+                     |
+              Candidate Container
+                     |
+                     v
+             Manual Approval Gate
+                     |
+                     v
+             Ansible Production
+                  Promotion
+                     |
+                     v
+                   Nginx
+                     |
+                     v
+              AWS CloudNexus App
 ```
+
+### Monitoring Architecture
+
+```text
+              AWS EC2 Instance
+                     |
+                     v
+                Node Exporter
+                  Port 9100
+                     |
+                     v
+              Secure SSH Tunnel
+                     |
+                     v
+                Master VM
+                     |
+                     v
+                 Prometheus
+                  Port 9090
+                     |
+                     v
+                  Grafana
+                  Port 3000
+                     |
+                     v
+             Monitoring Dashboard
+```
+
+The SSH tunnel securely forwards Node Exporter metrics to the Master VM. EC2 port 9100 is not publicly exposed.
+
+---
 
 ## Implementation Progress
 
 ### Day 1 - AWS Infrastructure
 
 - Provisioned AWS EC2 infrastructure.
-- Configured networking and security groups.
+- Created and configured a custom VPC.
+- Configured public subnet networking and security groups.
 - Established remote Linux server access.
 - Prepared the AWS environment for application deployment.
 
@@ -100,6 +136,49 @@ Implemented an automated Jenkins pipeline with the following stages:
 6. **Deploy Candidate:** Uses Ansible to deploy the candidate container to AWS EC2.
 7. **Production Approval:** Waits for manual approval through Jenkins.
 8. **Promote to Production:** Uses Ansible to update the Nginx upstream to the approved candidate.
+
+### Day 4 - AWS Integrations
+
+- Integrated AWS services into the project infrastructure.
+- Configured S3 storage.
+- Implemented Terraform remote state storage using an S3 backend.
+- Integrated AWS CloudWatch for EC2 monitoring and metric inspection.
+- Used AWS CLI for infrastructure and monitoring operations.
+
+### Day 5 - Monitoring and Observability
+
+Implemented an EC2 monitoring stack using Prometheus, Grafana, and Node Exporter.
+
+**Monitoring Components**
+
+- **Node Exporter:** Collects Linux system metrics from the AWS EC2 instance.
+- **Prometheus:** Scrapes and stores EC2 metrics at 15-second intervals.
+- **Grafana:** Visualizes infrastructure metrics through a custom monitoring dashboard.
+- **SSH Tunnel:** Securely forwards Node Exporter metrics from EC2 to the Master VM.
+- **Jenkins Recovery Job:** Periodically checks the SSH tunnel and starts it again if the listener is unavailable.
+
+**Grafana Dashboard Panels**
+
+1. EC2 CPU Utilization
+2. EC2 Memory Utilization
+3. EC2 Root Disk Utilization
+4. EC2 System Load (1m)
+
+**Monitoring Verification**
+
+- Verified Node Exporter metrics from EC2.
+- Verified Prometheus target status as UP.
+- Verified Prometheus datasource connectivity in Grafana.
+- Confirmed all four dashboard panels display live metrics.
+- Tested Jenkins scheduled SSH tunnel recovery after stopping the tunnel.
+
+**Monitoring Architecture:**
+
+Node Exporter → SSH Tunnel → Prometheus → Grafana
+
+*Note: Scheduled tunnel recovery was tested successfully. Full Master VM reboot recovery has not yet been tested.*
+
+---
 
 ## Production Deployment - Build #11
 
@@ -146,9 +225,11 @@ The latest Jenkins pipeline completed successfully in Build #15, including isola
 
 ![Jenkins Build #15 Success](assets/screenshots/jenkins-build-15-success.png)
 
+---
+
 ## Production Verification
 
-**Health endpoint**
+**Health Endpoint**
 
 ```json
 {
@@ -157,7 +238,7 @@ The latest Jenkins pipeline completed successfully in Build #15, including isola
 }
 ```
 
-**Application information endpoint**
+**Application Information Endpoint**
 
 ```json
 {
@@ -166,6 +247,43 @@ The latest Jenkins pipeline completed successfully in Build #15, including isola
   "version": "2.0"
 }
 ```
+
+---
+
+## Monitoring and Observability
+
+### Prometheus
+
+Prometheus collects infrastructure metrics from the AWS EC2 instance through Node Exporter using a secure SSH tunnel.
+
+- Scrape interval: 15 seconds
+- Target: `172.18.0.1:9101`
+- Job name: `cloudnexus-ec2`
+
+### Grafana
+
+Grafana provides a custom dashboard for monitoring the AWS EC2 instance.
+
+**Dashboard:** AWS CloudNexus - EC2 Monitoring
+
+**Dashboard Panels:**
+
+- CPU utilization
+- Memory utilization
+- Root disk utilization
+- One-minute system load
+
+### Jenkins Tunnel Recovery
+
+A separate Jenkins job named `CloudNexus-Metrics-Tunnel` runs periodically to check and restore the metrics SSH tunnel when its listener is unavailable.
+
+This monitoring automation is kept separate from the main `CloudNexus-CI-CD` deployment pipeline.
+
+### Grafana Dashboard Screenshot
+
+![AWS CloudNexus EC2 Monitoring](assets/screenshots/grafana-ec2-monitoring.png)
+
+---
 
 ## Project Screenshots
 
@@ -185,6 +303,12 @@ The latest Jenkins pipeline completed successfully in Build #15, including isola
 
 ![Production Verification](assets/screenshots/production-verification.png)
 
+### 5. Grafana - EC2 Monitoring Dashboard
+
+![Grafana EC2 Monitoring](assets/screenshots/grafana-ec2-monitoring.png)
+
+---
+
 ## Ansible Automation
 
 The project uses Ansible to automate server configuration and application deployment.
@@ -198,15 +322,24 @@ Important playbooks include:
 
 The promotion playbook includes a backup and rescue mechanism to restore the previous Nginx configuration if a promotion task fails within its protected block.
 
+---
+
 ## Requirements
 
+- AWS account
+- Terraform
 - Ansible Core
-- community.docker collection 3.13.1
+- `community.docker` collection 3.13.1
 - Docker Engine
+- Docker Compose
 - Python Docker SDK
 - Jenkins
-- AWS account
+- Prometheus
+- Grafana
+- Node Exporter
 - Git and GitHub
+
+---
 
 ## Repository Structure
 
@@ -230,6 +363,7 @@ AWS-CloudNexus/
 |       |-- jenkins-build-15-success.png
 |       |-- ansible-production-promotion.png
 |       |-- production-verification.png
+|       |-- grafana-ec2-monitoring.png
 |
 |-- Dockerfile
 |-- Jenkinsfile
@@ -239,21 +373,25 @@ AWS-CloudNexus/
 
 *The repository structure may include additional application and configuration files.*
 
+---
+
 ## Deployment
 
 Configure the Ansible inventory using `ansible/inventory.example`.
 
-Run the server setup playbook:
+**Run the server setup playbook:**
 
 ```bash
 ansible-playbook -i inventory ansible/setup-server.yml
 ```
 
-Deploy the application:
+**Deploy the application:**
 
 ```bash
 ansible-playbook -i inventory ansible/deploy.yml
 ```
+
+---
 
 ## Future Enhancements
 
@@ -261,11 +399,13 @@ ansible-playbook -i inventory ansible/deploy.yml
 - Application Load Balancer
 - Auto Scaling
 - Route 53
-- CloudWatch and SNS monitoring
+- AWS SNS alert notifications
 - AWS Lambda automation
 - AWS Secrets Manager
-- Prometheus and Grafana monitoring
-- Security improvements
+- Full monitoring tunnel recovery validation after Master VM reboot
+- Additional security improvements
+
+---
 
 ## Project Status
 
@@ -275,7 +415,8 @@ ansible-playbook -i inventory ansible/deploy.yml
 | Day 2 - Ansible and Docker | Completed |
 | Day 3 - Jenkins CI/CD | Completed |
 | Day 4 - AWS Integrations | Completed |
-| Day 5 - Monitoring and Security | Planned |
+| Day 5 - Monitoring and Observability | Completed |
+| Full Master VM Reboot Recovery Test | Pending |
 
 ---
 
